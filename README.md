@@ -16,7 +16,7 @@ docker compose up -d
 open http://localhost:3000
 
 # Test MCP endpoints
-curl http://localhost:3000/mcp/resources
+curl http://localhost:3001/mcp/resources
 ```
 
 ## What is This?
