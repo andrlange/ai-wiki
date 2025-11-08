@@ -1,0 +1,23 @@
+{{- if .Values.wiki.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ai-wiki.wiki.fullname" . }}
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: wiki
+  {{- with .Values.wiki.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.wiki.service.type }}
+  ports:
+  - port: {{ .Values.wiki.service.port }}
+    targetPort: http
+    protocol: TCP
+    name: http
+  selector:
+    {{- include "ai-wiki.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: wiki
+{{- end }}

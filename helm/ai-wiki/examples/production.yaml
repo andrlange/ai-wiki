@@ -1,0 +1,165 @@
+# Production deployment example for AI-Wiki
+# High availability, autoscaling, TLS, monitoring
+
+postgresql:
+  enabled: true
+  auth:
+    password: "CHANGE_THIS_IN_PRODUCTION"
+    # Better: use existingSecret
+    # existingSecret: "postgresql-credentials"
+
+  primary:
+    persistence:
+      enabled: true
+      size: 100Gi
+      # storageClass: "fast-ssd"
+
+    resources:
+      requests:
+        memory: "2Gi"
+        cpu: "1000m"
+      limits:
+        memory: "8Gi"
+        cpu: "4000m"
+
+wiki:
+  enabled: true
+  replicaCount: 3  # High availability
+
+  admin:
+    email: "admin@yourcompany.com"
+
+  persistence:
+    data:
+      enabled: true
+      size: 50Gi
+    content:
+      enabled: true
+      size: 500Gi
+
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "1000m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
+
+  service:
+    type: ClusterIP
+
+  ingress:
+    enabled: true
+    className: "nginx"
+    annotations:
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+      nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    hosts:
+      - host: wiki.yourcompany.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: wiki-tls
+        hosts:
+          - wiki.yourcompany.com
+
+mcp:
+  enabled: true
+  replicaCount: 5
+
+  config:
+    logLevel: warn
+    auth:
+      type: api_key
+      apiKeys:
+        - "prod-key-1-CHANGE-THIS"
+        - "prod-key-2-CHANGE-THIS"
+
+  vectorSearch:
+    enabled: true
+    provider: ollama
+    dimension: 768
+
+    ollama:
+      host: "http://ai-wiki-ollama:11434"
+      model: "nomic-embed-text"
+
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "1000m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
+
+  autoscaling:
+    enabled: true
+    minReplicas: 5
+    maxReplicas: 30
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+
+  ingress:
+    enabled: true
+    className: "nginx"
+    annotations:
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+      nginx.ingress.kubernetes.io/rate-limit: "100"
+    hosts:
+      - host: mcp.yourcompany.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: mcp-tls
+        hosts:
+          - mcp.yourcompany.com
+
+ollama:
+  enabled: true
+
+  resources:
+    requests:
+      memory: "4Gi"
+      cpu: "2000m"
+    limits:
+      memory: "8Gi"
+      cpu: "4000m"
+
+  persistence:
+    enabled: true
+    size: 50Gi
+
+  # Consider using GPU nodes for faster inference
+  nodeSelector:
+    # gpu: "true"
+
+monitoring:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    scrapeTimeout: 10s
+  grafanaDashboard:
+    enabled: true
+
+security:
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+
+  networkPolicy:
+    enabled: true
+    policyTypes:
+      - Ingress
+      - Egress
+
+serviceAccount:
+  create: true
+
+rbac:
+  create: true

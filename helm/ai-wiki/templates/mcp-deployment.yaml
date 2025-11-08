@@ -1,0 +1,82 @@
+{{- if .Values.mcp.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-wiki.mcp.fullname" . }}
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp-server
+spec:
+  replicas: {{ .Values.mcp.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "ai-wiki.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: mcp-server
+  template:
+    metadata:
+      labels:
+        {{- include "ai-wiki.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: mcp-server
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/mcp-configmap.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "ai-wiki.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
+      containers:
+      - name: mcp-server
+        image: "{{ .Values.mcp.image.repository }}:{{ .Values.mcp.image.tag }}"
+        imagePullPolicy: {{ .Values.mcp.image.pullPolicy }}
+        envFrom:
+        - configMapRef:
+            name: {{ include "ai-wiki.mcp.fullname" . }}-config
+        env:
+        - name: DB_HOST
+          value: {{ include "ai-wiki.database.host" . | quote }}
+        - name: POSTGRES_DB
+          value: {{ .Values.postgresql.auth.database | quote }}
+        - name: POSTGRES_USER
+          value: {{ .Values.postgresql.auth.username | quote }}
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "ai-wiki.postgresql.secretName" . }}
+              key: password
+        {{- if eq .Values.mcp.vectorSearch.provider "openai" }}
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "ai-wiki.mcp.fullname" . }}-secret
+              key: openai-api-key
+        {{- end }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.mcp.config.port }}
+          protocol: TCP
+        {{- with .Values.mcp.livenessProbe }}
+        livenessProbe:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        {{- with .Values.mcp.readinessProbe }}
+        readinessProbe:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        resources:
+          {{- toYaml .Values.mcp.resources | nindent 10 }}
+      {{- with .Values.mcp.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.mcp.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.mcp.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

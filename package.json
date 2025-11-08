@@ -1,0 +1,32 @@
+{
+  "name": "ai-wiki",
+  "version": "0.1.0",
+  "description": "AI-enabled wiki with MCP integration based on Wiki.js",
+  "main": "index.js",
+  "scripts": {
+    "start": "docker compose up -d",
+    "stop": "docker compose down",
+    "logs": "docker compose logs -f",
+    "test": "echo \"Tests not yet implemented\" && exit 0",
+    "dev": "docker compose up",
+    "build": "docker compose build",
+    "generate-embeddings": "node scripts/generate-embeddings.js",
+    "migrate": "node scripts/migrate-db.js",
+    "test-mcp": "node scripts/test-mcp.js"
+  },
+  "keywords": [
+    "wiki",
+    "mcp",
+    "ai",
+    "vector-search",
+    "pgvector",
+    "knowledge-management"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {},
+  "dependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

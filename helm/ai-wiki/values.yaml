@@ -1,0 +1,507 @@
+# Default values for ai-wiki Helm chart
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# Global settings
+global:
+  # Namespace to deploy into (default: current namespace)
+  # namespace: ai-wiki
+
+  # Image pull secrets for private registries
+  imagePullSecrets: []
+
+  # Storage class for persistent volumes
+  storageClass: ""
+
+# PostgreSQL database configuration
+postgresql:
+  enabled: true
+
+  image:
+    repository: postgres
+    tag: "18-alpine"
+    pullPolicy: IfNotPresent
+
+  # PostgreSQL authentication
+  auth:
+    username: wikijs
+    password: ""  # Set via --set or use existingSecret
+    database: wiki
+    existingSecret: ""  # Name of existing secret with password
+
+  # PostgreSQL configuration
+  primary:
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "1000m"
+
+    persistence:
+      enabled: true
+      size: 10Gi
+      # storageClass: ""
+      # existingClaim: ""
+
+    # PostgreSQL custom configuration
+    configuration: |
+      # Performance tuning
+      shared_buffers = 256MB
+      effective_cache_size = 1GB
+      maintenance_work_mem = 64MB
+      checkpoint_completion_target = 0.9
+      wal_buffers = 16MB
+      default_statistics_target = 100
+      random_page_cost = 1.1
+      effective_io_concurrency = 200
+      work_mem = 4MB
+      min_wal_size = 1GB
+      max_wal_size = 4GB
+
+      # pgvector extension
+      shared_preload_libraries = 'vector'
+
+  # Init scripts for pgvector
+  initdbScripts:
+    01-extensions.sql: |
+      -- Enable pgvector extension
+      CREATE EXTENSION IF NOT EXISTS vector;
+
+    02-schema.sql: |
+      -- Create page_embeddings table
+      CREATE TABLE IF NOT EXISTS page_embeddings (
+        id SERIAL PRIMARY KEY,
+        page_id INTEGER NOT NULL,
+        embedding vector(768),
+        content_hash TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW(),
+        UNIQUE(page_id)
+      );
+
+      -- Create indexes
+      CREATE INDEX IF NOT EXISTS idx_page_embeddings_page_id ON page_embeddings(page_id);
+      CREATE INDEX IF NOT EXISTS idx_page_embeddings_embedding ON page_embeddings
+        USING hnsw (embedding vector_cosine_ops)
+        WITH (m = 16, ef_construction = 64);
+
+# Wiki.js application
+wiki:
+  enabled: true
+
+  image:
+    repository: ghcr.io/requarks/wiki
+    tag: "2"
+    pullPolicy: IfNotPresent
+
+  # Number of replicas
+  replicaCount: 1
+
+  # Resource limits
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "2000m"
+
+  # Admin configuration
+  admin:
+    email: admin@example.com
+
+  # Persistent storage for Wiki.js data
+  persistence:
+    data:
+      enabled: true
+      size: 5Gi
+      # storageClass: ""
+      # existingClaim: ""
+
+    content:
+      enabled: true
+      size: 20Gi
+      # storageClass: ""
+      # existingClaim: ""
+
+  # Service configuration
+  service:
+    type: ClusterIP
+    port: 3000
+    annotations: {}
+
+  # Ingress configuration
+  ingress:
+    enabled: false
+    className: "nginx"
+    annotations:
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    hosts:
+      - host: wiki.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: wiki-tls
+        hosts:
+          - wiki.example.com
+
+  # Health check configuration
+  livenessProbe:
+    httpGet:
+      path: /healthz
+      port: 3000
+    initialDelaySeconds: 60
+    periodSeconds: 30
+    timeoutSeconds: 10
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /healthz
+      port: 3000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  # Node selector
+  nodeSelector: {}
+
+  # Tolerations
+  tolerations: []
+
+  # Affinity
+  affinity: {}
+
+# MCP Server for AI integration
+mcp:
+  enabled: true
+
+  image:
+    repository: ghcr.io/yourusername/ai-wiki-mcp
+    tag: "latest"
+    pullPolicy: IfNotPresent
+
+  # Number of replicas
+  replicaCount: 2
+
+  # Resource limits
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+
+  # MCP server configuration
+  config:
+    port: 3001
+    logLevel: info
+
+    # Authentication
+    auth:
+      type: none  # none, api_key, or wiki_auth
+      apiKeys: []  # List of API keys if auth.type=api_key
+
+  # Vector search configuration
+  vectorSearch:
+    enabled: true
+
+    # Embedding provider: openai, ollama, or python
+    provider: ollama
+
+    # Vector dimension (must match embedding model)
+    dimension: 768
+
+    # Chunk size for long documents
+    chunkSize: 6000
+    chunkOverlap: 200
+
+    # OpenAI configuration (if provider=openai)
+    openai:
+      apiKey: ""  # Set via --set or use existingSecret
+      model: text-embedding-3-small
+      existingSecret: ""
+
+    # Ollama configuration (if provider=ollama)
+    ollama:
+      # Use service name if Ollama is deployed in same cluster
+      host: http://ollama:11434
+      # Or use external Ollama instance:
+      # host: http://ollama.example.com:11434
+      # Or use host.docker.internal for Docker Desktop:
+      # host: http://host.docker.internal:11434
+      model: nomic-embed-text
+
+    # Python service configuration (if provider=python)
+    python:
+      host: http://embedding-service:8000
+      model: all-MiniLM-L6-v2
+
+  # Service configuration
+  service:
+    type: ClusterIP
+    port: 3001
+    annotations: {}
+
+  # Ingress configuration
+  ingress:
+    enabled: false
+    className: "nginx"
+    annotations:
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    hosts:
+      - host: mcp.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: mcp-tls
+        hosts:
+          - mcp.example.com
+
+  # Health check configuration
+  livenessProbe:
+    httpGet:
+      path: /health
+      port: 3001
+    initialDelaySeconds: 30
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /health
+      port: 3001
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  # Horizontal Pod Autoscaler
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: 80
+
+  # Node selector
+  nodeSelector: {}
+
+  # Tolerations
+  tolerations: []
+
+  # Affinity
+  affinity: {}
+
+# Vectorization system (worker and scheduler)
+vectorization:
+  # Vectorization worker - continuously processes embedding queue
+  worker:
+    enabled: true
+
+    # Number of replicas (can scale horizontally)
+    replicaCount: 1
+
+    # Poll interval in milliseconds
+    pollInterval: 30000  # 30 seconds
+
+    # Batch size - number of pages to process per batch
+    batchSize: 5
+
+    # Whether to retry previously failed embeddings
+    retryFailed: false
+
+    # Resource limits
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "1000m"
+
+    # Node selector
+    nodeSelector: {}
+
+    # Tolerations
+    tolerations: []
+
+    # Affinity
+    affinity: {}
+
+  # Embedding scheduler - queues all pages daily
+  scheduler:
+    enabled: true
+
+    # Cron schedule (minute hour day month weekday)
+    # Examples:
+    #   0 21 * * *     = 9 PM every day
+    #   0 2 * * *      = 2 AM every day
+    #   0 12 * * 0     = Noon every Sunday
+    scheduleTime: "0 21 * * *"
+
+    # Timezone for scheduling
+    timezone: "UTC"
+
+    # Resource limits
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+
+    # Node selector
+    nodeSelector: {}
+
+    # Tolerations
+    tolerations: []
+
+    # Affinity
+    affinity: {}
+
+# Ollama for local embeddings (optional)
+ollama:
+  enabled: false
+
+  image:
+    repository: ollama/ollama
+    tag: "latest"
+    pullPolicy: IfNotPresent
+
+  # Resource limits
+  resources:
+    requests:
+      memory: "2Gi"
+      cpu: "1000m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
+
+  # Models to pull on startup
+  models:
+    - nomic-embed-text
+
+  # Persistent storage for models
+  persistence:
+    enabled: true
+    size: 10Gi
+    # storageClass: ""
+
+  # Service configuration
+  service:
+    type: ClusterIP
+    port: 11434
+
+  # Node selector (consider GPU nodes)
+  nodeSelector: {}
+
+  # Tolerations
+  tolerations: []
+
+  # Affinity
+  affinity: {}
+
+# Python embedding service (optional)
+embeddingService:
+  enabled: false
+
+  image:
+    repository: ghcr.io/yourusername/ai-wiki-embedding-service
+    tag: "latest"
+    pullPolicy: IfNotPresent
+
+  # Resource limits
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "2000m"
+
+  # Default model
+  defaultModel: all-MiniLM-L6-v2
+
+  # Service configuration
+  service:
+    type: ClusterIP
+    port: 8000
+
+# Monitoring (Prometheus)
+monitoring:
+  enabled: false
+
+  # ServiceMonitor for Prometheus Operator
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+    scrapeTimeout: 10s
+    labels: {}
+
+  # Grafana dashboard
+  grafanaDashboard:
+    enabled: false
+
+# Backup and restore
+backup:
+  enabled: false
+
+  # CronJob schedule for backups
+  schedule: "0 2 * * *"  # 2 AM daily
+
+  # Backup retention (days)
+  retention: 30
+
+  # Backup storage
+  s3:
+    enabled: false
+    bucket: ""
+    region: ""
+    endpoint: ""
+    accessKey: ""
+    secretKey: ""
+    existingSecret: ""
+
+# Security
+security:
+  # Pod security context
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+
+  # Container security context
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+    capabilities:
+      drop:
+        - ALL
+
+  # Network policies
+  networkPolicy:
+    enabled: false
+    policyTypes:
+      - Ingress
+      - Egress
+
+# Service account
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# RBAC
+rbac:
+  create: true

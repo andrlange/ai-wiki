@@ -1,0 +1,29 @@
+apiVersion: v2
+name: ai-wiki
+description: AI-enabled Wiki with MCP integration and vector search capabilities
+type: application
+version: 1.0.0
+appVersion: "2.5.308"
+
+keywords:
+  - wiki
+  - ai
+  - mcp
+  - vector-search
+  - knowledge-management
+
+home: https://github.com/yourusername/ai-wiki
+sources:
+  - https://github.com/yourusername/ai-wiki
+
+maintainers:
+  - name: AI-Wiki Team
+    email: admin@example.com
+
+icon: https://static.requarks.io/logo/wikijs-butterfly.svg
+
+dependencies: []
+
+annotations:
+  category: Content Management
+  licenses: AGPL-3.0

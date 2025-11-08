@@ -1,0 +1,38 @@
+{{- if .Values.mcp.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ai-wiki.mcp.fullname" . }}-config
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp-server
+data:
+  # MCP Server configuration
+  MCP_PORT: {{ .Values.mcp.config.port | quote }}
+  MCP_AUTH_TYPE: {{ .Values.mcp.config.auth.type | quote }}
+  LOG_LEVEL: {{ .Values.mcp.config.logLevel | quote }}
+  NODE_ENV: "production"
+
+  # Database configuration
+  DB_PORT: "5432"
+
+  # Vector search configuration
+  VECTOR_ENABLED: {{ .Values.mcp.vectorSearch.enabled | quote }}
+  EMBEDDING_PROVIDER: {{ .Values.mcp.vectorSearch.provider | quote }}
+  VECTOR_DIMENSION: {{ .Values.mcp.vectorSearch.dimension | quote }}
+  VECTOR_CHUNK_SIZE: {{ .Values.mcp.vectorSearch.chunkSize | quote }}
+  VECTOR_CHUNK_OVERLAP: {{ .Values.mcp.vectorSearch.chunkOverlap | quote }}
+
+  {{- if eq .Values.mcp.vectorSearch.provider "openai" }}
+  # OpenAI configuration
+  EMBEDDING_MODEL: {{ .Values.mcp.vectorSearch.openai.model | quote }}
+  {{- else if eq .Values.mcp.vectorSearch.provider "ollama" }}
+  # Ollama configuration
+  OLLAMA_HOST: {{ .Values.mcp.vectorSearch.ollama.host | quote }}
+  OLLAMA_MODEL: {{ .Values.mcp.vectorSearch.ollama.model | quote }}
+  {{- else if eq .Values.mcp.vectorSearch.provider "python" }}
+  # Python embedding service configuration
+  PYTHON_EMBEDDING_HOST: {{ .Values.mcp.vectorSearch.python.host | quote }}
+  PYTHON_EMBEDDING_MODEL: {{ .Values.mcp.vectorSearch.python.model | quote }}
+  {{- end }}
+{{- end }}

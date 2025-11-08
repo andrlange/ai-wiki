@@ -1,0 +1,263 @@
+services:
+  # PostgreSQL 18 with pgvector extension
+  postgres:
+    build:
+      context: ./postgres
+      dockerfile: Dockerfile
+    container_name: ai-wiki-postgres
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-wiki}
+      POSTGRES_USER: ${POSTGRES_USER:-wikijs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      # PostgreSQL configuration
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.utf8"
+    volumes:
+      # Persistent data storage on host machine
+      # PostgreSQL 18+ uses /var/lib/postgresql instead of /var/lib/postgresql/data
+      # This allows for version-specific subdirectories and easier upgrades
+      - ../.vols/db:/var/lib/postgresql
+      # Mount init scripts (already copied in Dockerfile, but can be overridden for development)
+      - ./postgres/init-scripts:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    networks:
+      - ai-wiki-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wikijs} -d ${POSTGRES_DB:-wiki}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Wiki.js application
+  wiki:
+    image: ghcr.io/requarks/wiki:2
+    container_name: ai-wiki-app
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Database connection
+      DB_TYPE: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-wiki}
+      DB_USER: ${POSTGRES_USER:-wikijs}
+      DB_PASS: ${POSTGRES_PASSWORD:-changeme}
+
+      # Wiki.js configuration
+      WIKI_ADMIN_EMAIL: ${WIKI_ADMIN_EMAIL:-admin@example.com}
+
+      # MCP Server configuration (for future use)
+      MCP_ENABLED: ${MCP_ENABLED:-false}
+      MCP_PORT: ${MCP_PORT:-3001}
+      MCP_AUTH_TYPE: ${MCP_AUTH_TYPE:-api_key}
+
+      # Embedding configuration (for future use)
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+
+
+      # Vector search configuration
+      VECTOR_ENABLED: ${VECTOR_ENABLED:-false}
+      VECTOR_DIMENSION: ${VECTOR_DIMENSION:-1536}
+      VECTOR_CHUNK_SIZE: ${VECTOR_CHUNK_SIZE:-6000}
+      VECTOR_CHUNK_OVERLAP: ${VECTOR_CHUNK_OVERLAP:-200}
+    volumes:
+      # Wiki.js data directory (configuration, cache, etc.)
+      - ../.vols/wiki:/wiki/data
+      # Wiki.js file storage (uploads, assets)
+      - ../.vols/filestore:/wiki/data/content
+      # Mount custom modules directory (for MCP extension)
+      - ./wiki-js/modules:/wiki/server/modules/custom:ro
+      # Mount MCP module when ready
+      - ../wiki-mcp-module:/wiki/server/modules/mcp:ro
+    ports:
+      - "${WIKI_PORT:-3000}:3000"
+    networks:
+      - ai-wiki-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Optional: pgAdmin for database management (development only)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: ai-wiki-pgadmin
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    profiles:
+      - dev  # Only start with: docker compose --profile dev up
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-changeme}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    volumes:
+      - ../.vols/pgadmin:/var/lib/pgadmin
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    networks:
+      - ai-wiki-network
+    depends_on:
+      - postgres
+
+  # MCP Server for AI integration
+  mcp-server:
+    build:
+      context: ..
+      dockerfile: docker/mcp-server/Dockerfile
+    container_name: ai-wiki-mcp
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Database connection (same as Wiki.js)
+      DB_HOST: postgres
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-wiki}
+      POSTGRES_USER: ${POSTGRES_USER:-wikijs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+
+      # MCP Server configuration
+      # MCP_PORT, MCP_AUTH_TYPE, and MCP_API_KEYS are loaded from .env via env_file
+      MCP_PORT: ${MCP_PORT:-3001}
+
+      # Vector search (Phase 3)
+      VECTOR_ENABLED: ${VECTOR_ENABLED:-false}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai}
+      VECTOR_DIMENSION: ${VECTOR_DIMENSION:-1536}
+      VECTOR_CHUNK_SIZE: ${VECTOR_CHUNK_SIZE:-6000}
+      VECTOR_CHUNK_OVERLAP: ${VECTOR_CHUNK_OVERLAP:-200}
+
+      # OpenAI embeddings
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+
+      # Ollama embeddings (local)
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-nomic-embed-text}
+
+      # Python embeddings (local)
+      PYTHON_EMBEDDING_HOST: ${PYTHON_EMBEDDING_HOST:-http://embedding-service:8000}
+      PYTHON_EMBEDDING_MODEL: ${PYTHON_EMBEDDING_MODEL:-all-MiniLM-L6-v2}
+
+      # Logging
+      NODE_ENV: ${NODE_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${MCP_PORT:-3001}:3001"
+    networks:
+      - ai-wiki-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1); })"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Vectorization Worker - Processes embedding queue continuously
+  vectorization-worker:
+    build:
+      context: ..
+      dockerfile: docker/mcp-server/Dockerfile
+    container_name: ai-wiki-vectorization-worker
+    restart: unless-stopped
+    command: npm run worker
+    env_file:
+      - ../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Database connection
+      DB_HOST: postgres
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-wiki}
+      POSTGRES_USER: ${POSTGRES_USER:-wikijs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+
+      # Worker configuration
+      VECTORIZATION_POLL_INTERVAL: ${VECTORIZATION_POLL_INTERVAL:-30000}
+      VECTORIZATION_BATCH_SIZE: ${VECTORIZATION_BATCH_SIZE:-5}
+      VECTORIZATION_RETRY_FAILED: ${VECTORIZATION_RETRY_FAILED:-false}
+
+      # Vector search must be enabled
+      VECTOR_ENABLED: ${VECTOR_ENABLED:-true}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai}
+      VECTOR_DIMENSION: ${VECTOR_DIMENSION:-1536}
+      VECTOR_CHUNK_SIZE: ${VECTOR_CHUNK_SIZE:-6000}
+      VECTOR_CHUNK_OVERLAP: ${VECTOR_CHUNK_OVERLAP:-200}
+
+      # Embedding provider settings
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-nomic-embed-text}
+      PYTHON_EMBEDDING_HOST: ${PYTHON_EMBEDDING_HOST:-http://embedding-service:8000}
+      PYTHON_EMBEDDING_MODEL: ${PYTHON_EMBEDDING_MODEL:-all-MiniLM-L6-v2}
+
+      # Logging
+      NODE_ENV: ${NODE_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks:
+      - ai-wiki-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Embedding Scheduler - Queues all pages for re-vectorization daily at 9 PM
+  embedding-scheduler:
+    build:
+      context: ..
+      dockerfile: docker/mcp-server/Dockerfile
+    container_name: ai-wiki-embedding-scheduler
+    restart: unless-stopped
+    command: npm run scheduler
+    env_file:
+      - ../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Database connection
+      DB_HOST: postgres
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-wiki}
+      POSTGRES_USER: ${POSTGRES_USER:-wikijs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+
+      # Scheduler configuration
+      # Cron format: minute hour day month weekday
+      # Default: 0 21 * * * (9 PM every day)
+      EMBEDDING_SCHEDULE_TIME: ${EMBEDDING_SCHEDULE_TIME:-0 21 * * *}
+      TZ: ${TZ:-UTC}
+
+      # Vector search must be enabled
+      VECTOR_ENABLED: ${VECTOR_ENABLED:-true}
+
+      # Logging
+      NODE_ENV: ${NODE_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks:
+      - ai-wiki-network
+
+networks:
+  ai-wiki-network:
+    driver: bridge
+    name: ai-wiki-network

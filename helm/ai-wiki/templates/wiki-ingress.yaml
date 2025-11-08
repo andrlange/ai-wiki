@@ -1,0 +1,42 @@
+{{- if and .Values.wiki.enabled .Values.wiki.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "ai-wiki.wiki.fullname" . }}
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: wiki
+  {{- with .Values.wiki.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.wiki.ingress.className }}
+  ingressClassName: {{ .Values.wiki.ingress.className }}
+  {{- end }}
+  {{- if .Values.wiki.ingress.tls }}
+  tls:
+    {{- range .Values.wiki.ingress.tls }}
+    - hosts:
+        {{- range .hosts }}
+        - {{ . | quote }}
+        {{- end }}
+      secretName: {{ .secretName }}
+    {{- end }}
+  {{- end }}
+  rules:
+    {{- range .Values.wiki.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ include "ai-wiki.wiki.fullname" $ }}
+                port:
+                  number: {{ $.Values.wiki.service.port }}
+          {{- end }}
+    {{- end }}
+{{- end }}

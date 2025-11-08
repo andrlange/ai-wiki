@@ -1,0 +1,68 @@
+{{- if and .Values.mcp.enabled .Values.vectorization.scheduler.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-wiki.fullname" . }}-embedding-scheduler
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: embedding-scheduler
+spec:
+  replicas: 1  # Should only have 1 scheduler instance
+  selector:
+    matchLabels:
+      {{- include "ai-wiki.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: embedding-scheduler
+  template:
+    metadata:
+      labels:
+        {{- include "ai-wiki.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: embedding-scheduler
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/mcp-configmap.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "ai-wiki.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
+      containers:
+      - name: embedding-scheduler
+        image: "{{ .Values.mcp.image.repository }}:{{ .Values.mcp.image.tag }}"
+        imagePullPolicy: {{ .Values.mcp.image.pullPolicy }}
+        command: ["npm", "run", "scheduler"]
+        envFrom:
+        - configMapRef:
+            name: {{ include "ai-wiki.mcp.fullname" . }}-config
+        env:
+        - name: DB_HOST
+          value: {{ include "ai-wiki.database.host" . | quote }}
+        - name: POSTGRES_DB
+          value: {{ .Values.postgresql.auth.database | quote }}
+        - name: POSTGRES_USER
+          value: {{ .Values.postgresql.auth.username | quote }}
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "ai-wiki.postgresql.secretName" . }}
+              key: password
+        - name: EMBEDDING_SCHEDULE_TIME
+          value: {{ .Values.vectorization.scheduler.scheduleTime | quote }}
+        - name: TZ
+          value: {{ .Values.vectorization.scheduler.timezone | quote }}
+        resources:
+          {{- toYaml .Values.vectorization.scheduler.resources | nindent 10 }}
+      {{- with .Values.vectorization.scheduler.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.vectorization.scheduler.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.vectorization.scheduler.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

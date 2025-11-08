@@ -1,0 +1,106 @@
+# Development deployment example for AI-Wiki
+# Minimal resources, local storage, no TLS
+
+postgresql:
+  enabled: true
+  auth:
+    password: "dev_password_123"
+
+  primary:
+    persistence:
+      enabled: true
+      size: 5Gi
+
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "250m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+
+wiki:
+  enabled: true
+  replicaCount: 1
+
+  admin:
+    email: "dev@localhost"
+
+  persistence:
+    data:
+      enabled: true
+      size: 2Gi
+    content:
+      enabled: true
+      size: 5Gi
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+
+  service:
+    type: NodePort
+
+  ingress:
+    enabled: false
+
+mcp:
+  enabled: true
+  replicaCount: 1
+
+  config:
+    logLevel: debug
+    auth:
+      type: none
+
+  vectorSearch:
+    enabled: true
+    provider: ollama
+    dimension: 768
+
+    ollama:
+      host: "http://ai-wiki-ollama:11434"
+      model: "nomic-embed-text"
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+
+  autoscaling:
+    enabled: false
+
+  service:
+    type: NodePort
+
+  ingress:
+    enabled: false
+
+ollama:
+  enabled: true
+
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+  persistence:
+    enabled: true
+    size: 5Gi
+
+monitoring:
+  enabled: false
+
+security:
+  networkPolicy:
+    enabled: false

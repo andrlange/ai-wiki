@@ -1,0 +1,28 @@
+{{- if .Values.postgresql.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ai-wiki.postgresql.fullname" . }}-init
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database
+data:
+  {{- range $key, $value := .Values.postgresql.initdbScripts }}
+  {{ $key }}: |
+    {{- $value | nindent 4 }}
+  {{- end }}
+{{- if .Values.postgresql.primary.configuration }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ai-wiki.postgresql.fullname" . }}-config
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database
+data:
+  postgresql.conf: |
+    {{- .Values.postgresql.primary.configuration | nindent 4 }}
+{{- end }}
+{{- end }}

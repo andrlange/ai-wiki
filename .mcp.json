@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "ai-wiki": {
+      "command": "node",
+      "args": [
+        "wiki-mcp-module/server/mcp-stdio-bridge.js"
+      ],
+      "env": {
+        "MCP_API_URL": "http://localhost:3001",
+        "MCP_API_KEY": ""
+      }
+    }
+  }
+}

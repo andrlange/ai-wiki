@@ -1,0 +1,135 @@
+**************************************************
+****  AI-Wiki has been successfully installed  ****
+**************************************************
+
+Chart: {{ .Chart.Name }}-{{ .Chart.Version }}
+Release: {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+
+{{- if .Values.wiki.enabled }}
+
+===========================================
+Wiki.js Access
+===========================================
+
+{{- if .Values.wiki.ingress.enabled }}
+{{- range .Values.wiki.ingress.hosts }}
+Wiki.js URL: https://{{ .host }}
+{{- end }}
+
+The Wiki.js UI should be accessible via the above URL(s).
+{{- else if eq .Values.wiki.service.type "LoadBalancer" }}
+NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+
+You can watch the status with:
+  kubectl get svc --namespace {{ .Release.Namespace }} -w {{ include "ai-wiki.wiki.fullname" . }}
+
+Once available, access Wiki.js at:
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "ai-wiki.wiki.fullname" . }} --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
+  echo http://$SERVICE_IP:{{ .Values.wiki.service.port }}
+{{- else if eq .Values.wiki.service.type "NodePort" }}
+Wiki.js is available via NodePort:
+  export NODE_PORT=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "ai-wiki.wiki.fullname" . }} -o jsonpath='{.spec.ports[0].nodePort}')
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo http://$NODE_IP:$NODE_PORT
+{{- else }}
+Wiki.js is available at port {{ .Values.wiki.service.port }} within the cluster.
+
+To access Wiki.js from your local machine:
+  kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{ include "ai-wiki.wiki.fullname" . }} 3000:{{ .Values.wiki.service.port }}
+
+Then access at: http://localhost:3000
+{{- end }}
+
+Admin Email: {{ .Values.wiki.admin.email }}
+
+{{- end }}
+
+{{- if .Values.mcp.enabled }}
+
+===========================================
+MCP Server Access
+===========================================
+
+{{- if .Values.mcp.ingress.enabled }}
+{{- range .Values.mcp.ingress.hosts }}
+MCP API URL: https://{{ .host }}
+{{- end }}
+
+The MCP server is accessible via the above URL(s).
+{{- else if eq .Values.mcp.service.type "LoadBalancer" }}
+NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+
+You can watch the status with:
+  kubectl get svc --namespace {{ .Release.Namespace }} -w {{ include "ai-wiki.mcp.fullname" . }}
+
+Once available, access MCP server at:
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "ai-wiki.mcp.fullname" . }} --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
+  echo http://$SERVICE_IP:{{ .Values.mcp.service.port }}
+{{- else }}
+MCP server is available at port {{ .Values.mcp.service.port }} within the cluster.
+
+To access the MCP API from your local machine:
+  kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{ include "ai-wiki.mcp.fullname" . }} 3001:{{ .Values.mcp.service.port }}
+
+Then access at: http://localhost:3001
+
+Test the MCP server:
+  curl http://localhost:3001/health
+  curl http://localhost:3001/mcp/resources
+{{- end }}
+
+Vector Search: {{ if .Values.mcp.vectorSearch.enabled }}✓ Enabled ({{ .Values.mcp.vectorSearch.provider }}){{ else }}✗ Disabled{{ end }}
+
+{{- end }}
+
+===========================================
+Next Steps
+===========================================
+
+1. Complete Wiki.js setup:
+   - Access the Wiki.js UI
+   - Follow the setup wizard
+   - Create your admin account
+
+2. Test the MCP endpoints:
+   curl http://<mcp-url>/health
+   curl http://<mcp-url>/mcp/resources
+
+{{- if .Values.mcp.vectorSearch.enabled }}
+3. Generate embeddings for semantic search:
+   curl -X POST http://<mcp-url>/mcp/vectorization/queue-all
+   curl -X POST http://<mcp-url>/mcp/vectorization/process \
+     -H 'Content-Type: application/json' \
+     -d '{"limit":10}'
+
+4. Test semantic search:
+   curl -X POST http://<mcp-url>/mcp/search/semantic \
+     -H 'Content-Type: application/json' \
+     -d '{"query":"your search query"}'
+{{- end }}
+
+===========================================
+Troubleshooting
+===========================================
+
+View pod status:
+  kubectl get pods --namespace {{ .Release.Namespace }}
+
+View logs:
+  kubectl logs --namespace {{ .Release.Namespace }} -l app.kubernetes.io/name={{ include "ai-wiki.name" . }}
+
+Describe resources:
+  kubectl describe all --namespace {{ .Release.Namespace }}
+
+===========================================
+Documentation
+===========================================
+
+For more information, visit:
+  https://github.com/yourusername/ai-wiki
+
+Report issues at:
+  https://github.com/yourusername/ai-wiki/issues
+
+Happy wiki-ing! 📚🤖

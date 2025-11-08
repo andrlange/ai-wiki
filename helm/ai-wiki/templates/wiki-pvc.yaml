@@ -1,0 +1,44 @@
+{{- if .Values.wiki.enabled }}
+{{- if .Values.wiki.persistence.data.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "ai-wiki.wiki.fullname" . }}-data
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: wiki
+spec:
+  accessModes:
+  - ReadWriteOnce
+  {{- if .Values.global.storageClass }}
+  storageClassName: {{ .Values.global.storageClass }}
+  {{- else if .Values.wiki.persistence.data.storageClass }}
+  storageClassName: {{ .Values.wiki.persistence.data.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.wiki.persistence.data.size }}
+{{- end }}
+{{- if .Values.wiki.persistence.content.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "ai-wiki.wiki.fullname" . }}-content
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: wiki
+spec:
+  accessModes:
+  - ReadWriteOnce
+  {{- if .Values.global.storageClass }}
+  storageClassName: {{ .Values.global.storageClass }}
+  {{- else if .Values.wiki.persistence.content.storageClass }}
+  storageClassName: {{ .Values.wiki.persistence.content.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.wiki.persistence.content.size }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,96 @@
+{{- if .Values.wiki.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-wiki.wiki.fullname" . }}
+  labels:
+    {{- include "ai-wiki.labels" . | nindent 4 }}
+    app.kubernetes.io/component: wiki
+spec:
+  replicas: {{ .Values.wiki.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "ai-wiki.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: wiki
+  template:
+    metadata:
+      labels:
+        {{- include "ai-wiki.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: wiki
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "ai-wiki.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
+      containers:
+      - name: wiki
+        image: "{{ .Values.wiki.image.repository }}:{{ .Values.wiki.image.tag }}"
+        imagePullPolicy: {{ .Values.wiki.image.pullPolicy }}
+        env:
+        - name: DB_TYPE
+          value: "postgres"
+        - name: DB_HOST
+          value: {{ include "ai-wiki.database.host" . | quote }}
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: {{ .Values.postgresql.auth.database | quote }}
+        - name: DB_USER
+          value: {{ .Values.postgresql.auth.username | quote }}
+        - name: DB_PASS
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "ai-wiki.postgresql.secretName" . }}
+              key: password
+        - name: WIKI_ADMIN_EMAIL
+          value: {{ .Values.wiki.admin.email | quote }}
+        ports:
+        - name: http
+          containerPort: 3000
+          protocol: TCP
+        {{- with .Values.wiki.livenessProbe }}
+        livenessProbe:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        {{- with .Values.wiki.readinessProbe }}
+        readinessProbe:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        resources:
+          {{- toYaml .Values.wiki.resources | nindent 10 }}
+        volumeMounts:
+        - name: wiki-data
+          mountPath: /wiki/data
+        - name: wiki-content
+          mountPath: /wiki/data/content
+      volumes:
+      - name: wiki-data
+        {{- if .Values.wiki.persistence.data.enabled }}
+        persistentVolumeClaim:
+          claimName: {{ include "ai-wiki.wiki.fullname" . }}-data
+        {{- else }}
+        emptyDir: {}
+        {{- end }}
+      - name: wiki-content
+        {{- if .Values.wiki.persistence.content.enabled }}
+        persistentVolumeClaim:
+          claimName: {{ include "ai-wiki.wiki.fullname" . }}-content
+        {{- else }}
+        emptyDir: {}
+        {{- end }}
+      {{- with .Values.wiki.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.wiki.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.wiki.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
