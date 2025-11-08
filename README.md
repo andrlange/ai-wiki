@@ -56,23 +56,23 @@ This project combines:
          │ MCP Protocol
          │
 ┌────────▼────────────────────────────────────────────────────┐
-│                    MCP Server                                │
-│  ┌──────────────┐  ┌─────────────┐  ┌──────────────────┐   │
-│  │   Content    │  │   Search    │  │  Vectorization   │   │
-│  │   Endpoints  │  │   Endpoints │  │    Endpoints     │   │
-│  └──────────────┘  └─────────────┘  └──────────────────┘   │
+│                    MCP Server                               │
+│  ┌──────────────┐  ┌─────────────┐  ┌──────────────────┐    │
+│  │   Content    │  │   Search    │  │  Vectorization   │    │
+│  │   Endpoints  │  │   Endpoints │  │    Endpoints     │    │
+│  └──────────────┘  └─────────────┘  └──────────────────┘    │
 └────────────────────────┬────────────────────────────────────┘
                          │
 ┌────────────────────────▼────────────────────────────────────┐
-│              PostgreSQL 18 + pgvector                        │
-│  ┌──────────┐  ┌──────────────┐  ┌─────────────────────┐   │
-│  │  Pages   │  │  Embeddings  │  │  Vectorization      │   │
-│  │  Users   │  │  (Vectors)   │  │  Queue              │   │
-│  └──────────┘  └──────────────┘  └─────────────────────┘   │
+│              PostgreSQL 18 + pgvector                       │
+│  ┌──────────┐  ┌──────────────┐  ┌─────────────────────┐    │
+│  │  Pages   │  │  Embeddings  │  │  Vectorization      │    │
+│  │  Users   │  │  (Vectors)   │  │  Queue              │    │
+│  └──────────┘  └──────────────┘  └─────────────────────┘    │
 └─────────────────────────┬───────────────────────────────────┘
                           │
-      ┌───────────────────┼──────────────────────┐
-      │                   │                      │
+      ┌───────────────────┼─────────────────────┐
+      │                   │                     │
 ┌─────▼─────────┐  ┌──────▼──────────┐  ┌───────▼──────────┐
 │ Vectorization │  │   Embedding     │  │  Wiki.js (UI)    │
 │    Worker     │  │   Scheduler     │  │                  │
@@ -100,9 +100,6 @@ This project combines:
 
 ```
 ai-wiki/
-├── .claude/
-│   └── agents/
-│       └── wiki-mcp-specialist.md   # Specialized Claude agent
 ├── docker/
 │   ├── docker-compose.yml           # Local development setup
 │   ├── wiki-js/                     # Custom Wiki.js image
@@ -116,7 +113,6 @@ ai-wiki/
 │   └── search/                      # Search implementations
 ├── scripts/                         # Utility scripts
 ├── docs/                            # Documentation
-├── CLAUDE.md                        # Detailed planning document
 └── README.md                        # This file
 ```
 
@@ -170,21 +166,6 @@ npm test
 # Generate embeddings for existing content
 node scripts/generate-embeddings.js
 ```
-
-### Using the Claude Agent
-
-This project includes a specialized Claude agent for development assistance:
-
-```bash
-# In Claude Code, invoke the agent
-@wiki-mcp-specialist help me implement the vector search endpoint
-```
-
-The agent has deep knowledge of:
-- Wiki.js architecture and extension points
-- MCP protocol implementation
-- PostgreSQL + pgvector optimization
-- Vector search and embedding strategies
 
 ## Deployment
 
@@ -432,53 +413,11 @@ See [docs/EMBEDDING-SCHEDULER.md](docs/EMBEDDING-SCHEDULER.md) for detailed conf
 
 ## Documentation
 
-- **[CLAUDE.md](CLAUDE.md)**: Comprehensive planning and architecture document
 - **[docs/EMBEDDING-SCHEDULER.md](docs/EMBEDDING-SCHEDULER.md)**: Embedding scheduler and vectorization guide
 - **[docs/LOCAL-EMBEDDINGS.md](docs/LOCAL-EMBEDDINGS.md)**: Local embeddings with Ollama setup
 - **[docs/TESTING.md](docs/TESTING.md)**: Testing guide and integration tests
-- **[docs/API.md](docs/API.md)**: MCP API reference (if exists)
-- **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**: Development guide (if exists)
-- **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**: Deployment instructions (if exists)
-- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**: Architecture deep-dive (if exists)
 
-## Roadmap
 
-### Phase 1: Foundation ✅ (Weeks 1-2)
-- [x] Project setup and planning
-- [x] Docker Compose configuration
-- [x] PostgreSQL + pgvector setup
-- [x] Basic Wiki.js deployment
-
-### Phase 2: MCP Server ✅ (Weeks 3-5)
-- [x] MCP protocol implementation
-- [x] Index and content endpoints
-- [x] Authentication and authorization
-- [x] Resource management
-
-### Phase 3: Vector Search ✅ (Weeks 6-8)
-- [x] Embedding generation pipeline
-- [x] Vector database schema
-- [x] Search endpoints (semantic, hybrid, fulltext)
-- [x] Local embeddings with Ollama
-- [x] Performance optimization
-
-### Phase 4: Testing ✅ (Weeks 9-10)
-- [x] Integration tests (29 tests, 100% passing)
-- [x] LLM client testing
-- [x] Performance benchmarks
-- [x] Documentation
-
-### Phase 5: Kubernetes ✅ (Weeks 11-12)
-- [x] Helm chart creation (24 files, 1000+ lines)
-- [x] Production deployment examples
-- [x] Monitoring setup (Prometheus integration)
-- [x] Documentation and README
-
-### Phase 6: Production Ready (Week 13+)
-- [ ] Security hardening
-- [ ] CI/CD pipeline
-- [ ] User documentation
-- [ ] Migration guides
 
 ## Contributing
 
@@ -494,13 +433,13 @@ This is a planned project currently in the design phase. Contributions welcome!
 
 ## License
 
-[License TBD]
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
 
-## Support
+This is a demonstration project specifically designed for **educational purposes**. Feel free to use, modify, and share for learning and teaching.
 
-- **Documentation**: See [docs/](docs/) folder
-- **Issues**: [GitHub Issues](https://github.com/yourusername/ai-wiki/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/yourusername/ai-wiki/discussions)
+**Important**: This project integrates several third-party components (Wiki.js, PostgreSQL, pgvector, etc.), each with their own licenses. Users must respect and comply with all applicable licenses. See the [LICENSE](LICENSE) file for complete information about third-party components and compliance requirements.
+
+
 
 ## Acknowledgments
 
@@ -511,7 +450,4 @@ This is a planned project currently in the design phase. Contributions welcome!
 
 ---
 
-**Status**: Planning Phase
 **Last Updated**: 2025-11-08
-
-For detailed planning and architectural decisions, see [CLAUDE.md](CLAUDE.md).

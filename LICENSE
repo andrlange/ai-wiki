@@ -1,0 +1,103 @@
+MIT License
+
+Copyright (c) 2025 AI-Wiki Project Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+THIRD-PARTY COMPONENTS AND DEPENDENCIES
+================================================================================
+
+This project integrates with and depends on several third-party components,
+each with their own licenses. Users of this project MUST respect and comply
+with all applicable licenses of the following components:
+
+1. Wiki.js (https://js.wiki/)
+   License: AGPL-3.0
+   Copyright: Nicolas Giard and contributors
+
+2. PostgreSQL (https://www.postgresql.org/)
+   License: PostgreSQL License (similar to MIT/BSD)
+
+3. pgvector (https://github.com/pgvector/pgvector)
+   License: PostgreSQL License
+   Copyright: Andrew Kane
+
+4. Node.js and npm packages
+   Various licenses (see package.json dependencies)
+   Each package maintains its own license terms
+
+5. Docker (https://www.docker.com/)
+   License: Apache 2.0
+
+6. Ollama (https://ollama.ai/) - if used
+   License: MIT
+   Copyright: Ollama contributors
+
+7. Model Context Protocol (https://modelcontextprotocol.io/)
+   License: MIT
+   Copyright: Anthropic PBC
+
+================================================================================
+IMPORTANT NOTES
+================================================================================
+
+1. EDUCATIONAL PURPOSE:
+   This project is designed for educational and demonstration purposes.
+   It showcases integration patterns and architectural approaches.
+
+2. COMMERCIAL USE:
+   While this project code is MIT licensed, some components (notably Wiki.js
+   with AGPL-3.0) have copyleft licenses that may impose requirements on
+   derivative works. Consult legal counsel for commercial deployments.
+
+3. EMBEDDING PROVIDERS:
+   - OpenAI API usage subject to OpenAI's Terms of Service
+   - Ollama: MIT License (open source, free to use)
+   - Custom embedding services: Check respective licenses
+
+4. NO WARRANTY:
+   This software is provided as-is without any warranty. Use at your own risk.
+
+5. SECURITY:
+   Users are responsible for securing their deployments, managing credentials,
+   and following security best practices.
+
+6. COMPLIANCE:
+   Users must ensure compliance with all applicable laws, regulations, and
+   license agreements when deploying and using this software.
+
+================================================================================
+HOW TO COMPLY
+================================================================================
+
+To respect all component licenses:
+
+1. Review the license of each dependency in package.json
+2. If deploying commercially, review AGPL-3.0 requirements for Wiki.js
+3. Include proper attribution for all components
+4. Do not remove copyright notices from dependencies
+5. Consult the following resources:
+   - Wiki.js License: https://github.com/requarks/wiki/blob/main/LICENSE
+   - pgvector License: https://github.com/pgvector/pgvector/blob/master/LICENSE
+   - npm package licenses: Use `npm list --depth=0` to review
+
+================================================================================
+
+For questions about licensing, please open an issue in the project repository.
