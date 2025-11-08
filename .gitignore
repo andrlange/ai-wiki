@@ -32,6 +32,7 @@ pgdata/
 
 # Volume bind mounts (persistent data)
 # Ignore all contents but keep directory structure
+content/
 .vols/*
 !.vols/db
 !.vols/wiki
